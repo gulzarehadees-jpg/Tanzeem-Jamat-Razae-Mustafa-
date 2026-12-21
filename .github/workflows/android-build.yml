@@ -98,7 +98,7 @@ jobs:
       - name: Show debug signing fingerprints
         if: always()
         run: |
-          KEYSTORE="$HOME/.android/debug.keystore"
+          KEYSTORE="$GITHUB_WORKSPACE/android/app/debug.keystore"
           {
             echo "## Debug signing fingerprints"
             echo ""
