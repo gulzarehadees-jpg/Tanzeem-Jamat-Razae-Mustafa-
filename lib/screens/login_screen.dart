@@ -27,6 +27,29 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // Short Hinglish reason for a known Firebase error code.
+  String _friendlyText(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-phone-number':
+        return 'Number check karein. Country code ke saath sahi number likhein.';
+      case 'too-many-requests':
+        return 'Bahut koshish ho gayi. Kuch der baad dobara koshish karein.';
+      case 'quota-exceeded':
+        return 'Aaj ki OTP limit poori ho gayi hai. Kal dobara koshish karein.';
+      default:
+        return 'OTP nahi bheja ja saka. Number check karein, aur thodi der baad dobara koshish karein.';
+    }
+  }
+
+  // Second line shown under every error, so the member can send a screenshot.
+  String _codeLine(Object e) {
+    if (e is FirebaseAuthException) {
+      final detail = e.message == null ? '' : ' | ${e.message}';
+      return 'Code: ${e.code}$detail';
+    }
+    return 'Code: ${e.runtimeType} | $e';
+  }
+
   Future<void> _sendOtp() async {
     final number = _phone.text.replaceAll(' ', '');
     if (!RegExp(r'^\+\d{10,15}$').hasMatch(number)) {
@@ -55,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (mounted) {
             setState(() {
               _busy = false;
-              _message = 'OTP nahi bheja ja saka. Number check karein, aur thodi der baad dobara koshish karein.';
+              _message = '${_friendlyText(e)}\n${_codeLine(e)}';
             });
           }
         },
@@ -78,7 +101,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _message = 'Abhi OTP bhejne me dikkat hai. Thodi der baad koshish karein.';
+          final reason = e is FirebaseAuthException
+              ? _friendlyText(e)
+              : 'Abhi OTP bhejne me dikkat hai. Thodi der baad koshish karein.';
+          _message = '$reason\n${_codeLine(e)}';
         });
       }
     }
@@ -103,7 +129,8 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       debugPrint('OTP sign-in failed: $e');
       if (mounted) {
-        setState(() => _message = 'OTP galat hai ya expire ho gaya. Dobara OTP bhejein.');
+        setState(() => _message =
+            'OTP galat hai ya expire ho gaya. Dobara OTP bhejein.\n${_codeLine(e)}');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
