@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "388488552631",
+    "project_id": "tanzeem-jamat-raza-e-mustafa",
+    "storage_bucket": "tanzeem-jamat-raza-e-mustafa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:388488552631:android:df1e7e7fa611888afe6d32",
+        "android_client_info": {
+          "package_name": "com.tanzeem.razaemustafa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrvkkT__FAPW_3MbQyYfAWoy4wJvSbrS0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
