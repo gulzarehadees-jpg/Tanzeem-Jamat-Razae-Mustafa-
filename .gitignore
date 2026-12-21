@@ -1,0 +1,28 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub/
+build/
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android local settings (never commit your SDK path or signing secrets)
+android/local.properties
+android/.gradle/
+android/app/build/
+android/key.properties
+*.jks
+*.keystore
+
+# Note: android/app/google-services.json is NOT ignored on purpose.
+# Upload it to that folder; it is needed for the app to build.
+
+# macOS / Windows / misc
+.DS_Store
+Thumbs.db
+*.log

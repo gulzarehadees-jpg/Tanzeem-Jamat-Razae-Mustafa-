@@ -1,0 +1,183 @@
+rules_version = '2';
+
+// Firestore security rules for Tanzeem Jamat Razae Mustafa.
+// Main Admin phone list below must match mainAdminPhones in lib/config.dart.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserDoc() {
+      return signedIn() && exists(userPath());
+    }
+
+    function userData() {
+      return get(userPath()).data;
+    }
+
+    function isMainPhone() {
+      return signedIn()
+        && ('phone_number' in request.auth.token)
+        && request.auth.token.phone_number in ['+910000000000'];
+    }
+
+    function isMain() {
+      return isMainPhone() || (hasUserDoc() && userData().get('role', '') == 'main_admin');
+    }
+
+    function isSub() {
+      return hasUserDoc() && userData().get('role', '') == 'sub_admin';
+    }
+
+    function isAdmin() {
+      return isMain() || isSub();
+    }
+
+    function canModerate() {
+      return isMain()
+        || (isSub() && userData().get('subPerms', {}).get('moderatePosts', false) == true);
+    }
+
+    function canManageChannels() {
+      return isMain()
+        || (isSub() && userData().get('subPerms', {}).get('manageChannels', false) == true);
+    }
+
+    function notBlocked() {
+      return signedIn() && !(hasUserDoc() && userData().get('blocked', false) == true);
+    }
+
+    function isChannelOwner(cid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/channels/$(cid))
+        && get(/databases/$(database)/documents/channels/$(cid)).data.ownerId == request.auth.uid;
+    }
+
+    function isMemberOf(cid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/channels/$(cid)/members/$(request.auth.uid));
+    }
+
+    // ---------- Users ----------
+
+    match /users/{uid} {
+      // Own profile, or any profile for admins (needed for the Admin tab).
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Creating your own profile. Main Admin phone gets main_admin, everyone else member.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && ((isMainPhone() && request.resource.data.role == 'main_admin')
+            || (!isMainPhone() && request.resource.data.role == 'member'))
+        && request.resource.data.get('blocked', false) == false;
+
+      // Members may change only their name and push token.
+      // Main Admin may change roles, permissions and block status.
+      allow update: if signedIn()
+        && ((request.auth.uid == uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'fcmToken']))
+            || isMain());
+
+      allow delete: if false;
+    }
+
+    // ---------- Channels ----------
+
+    match /channels/{cid} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && notBlocked()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60;
+
+      allow update: if signedIn()
+        && (resource.data.ownerId == request.auth.uid || canManageChannels())
+        && request.resource.data.ownerId == resource.data.ownerId;
+
+      allow delete: if signedIn()
+        && (resource.data.ownerId == request.auth.uid || canManageChannels());
+
+      // Joined members of one channel.
+      match /members/{memberUid} {
+        allow read: if signedIn();
+
+        // Join as a member, or the channel owner writes their own owner entry.
+        allow create: if signedIn()
+          && notBlocked()
+          && request.auth.uid == memberUid
+          && request.resource.data.uid == memberUid
+          && request.resource.data.channelId == cid
+          && (request.resource.data.role == 'member'
+              || (request.resource.data.role == 'owner' && isChannelOwner(cid)));
+
+        // Leave yourself (not as owner), or admins / channel owner remove members.
+        allow delete: if signedIn()
+          && ((request.auth.uid == memberUid && resource.data.role != 'owner')
+              || canManageChannels()
+              || isChannelOwner(cid));
+
+        allow update: if false;
+      }
+    }
+
+    // Lets the app list all channels a member has joined (collection group query).
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn();
+    }
+
+    // ---------- Posts ----------
+
+    match /posts/{pid} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && notBlocked()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isMemberOf(request.resource.data.channelId)
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 5000;
+
+      allow update: if false;
+
+      allow delete: if signedIn()
+        && (resource.data.authorId == request.auth.uid || canModerate());
+
+      // One like per user: the document id is the user's uid.
+      match /likes/{likeUid} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && notBlocked()
+          && request.auth.uid == likeUid
+          && request.resource.data.uid == likeUid;
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == likeUid;
+      }
+
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && notBlocked()
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000;
+        allow update: if false;
+        allow delete: if signedIn()
+          && (resource.data.authorId == request.auth.uid || canModerate());
+      }
+    }
+  }
+}
