@@ -74,7 +74,7 @@ Pehla Main Admin wo number hoga jo app me sabse pehle sab kuch manage karega.
 Ye number do jagah rakhna hai aur dono ek jaise hone chahiye:
 
 1. `lib/config.dart` me `mainAdminPhones` list me apna number likhein, jaise `'+919876543210'` (country code ke saath).
-2. `firestore.rules` me `isMainPhone()` wali line me bhi wahi number likhein (abhi placeholder `+910000000000` hai).
+2. `firestore.rules` me `isMainPhone()` wali line me bhi wahi number likhein (number: +918279824944).
    Phir Firestore Rules ko dobara **Publish** karein.
 
 Ye number change karne ke baad app dobara build karein (GitHub par commit karne se build chal jayega).

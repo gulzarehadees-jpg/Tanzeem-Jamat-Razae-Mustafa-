@@ -26,7 +26,7 @@ service cloud.firestore {
     function isMainPhone() {
       return signedIn()
         && ('phone_number' in request.auth.token)
-        && request.auth.token.phone_number in ['+910000000000'];
+        && request.auth.token.phone_number in ['+918279824944'];
     }
 
     function isMain() {

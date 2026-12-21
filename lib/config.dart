@@ -1,12 +1,12 @@
 /// App settings. Edit this file if needed.
 ///
-/// MAIN ADMIN NUMBER (PLACEHOLDER):
-/// Replace '+910000000000' with the real mobile number of the Main Admin,
-/// with country code, e.g. '+919876543210'.
+/// MAIN ADMIN NUMBER:
+/// Main Admin ka mobile number (country code ke saath) neeche list me hai.
+/// Badalna ho to yahan aur firestore.rules dono me badlein.
 /// The SAME number must also be put in firestore.rules (the line that
 /// says mainAdminPhones) so the security rules match this list.
 const List<String> mainAdminPhones = [
-  '+910000000000', // PLACEHOLDER: Main Admin ka number yahan likhein
+  '+918279824944', // Main Admin
 ];
 
 const String appTitle = 'Tanzeem Jamat Razae Mustafa';
